@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NutriControl</title>
+<meta name="theme-color" content="#1f3d2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#1c2a22;--paper:#f4f6f1;--card:#fff;--mut:#66726a;--line:#dfe5dc;--g:#2fa84f;--y:#f2b705;--r:#d9362b;--dark:#1f3d2b}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,Roboto,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);padding-bottom:78px}
+header{background:var(--dark);color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:center}
+header b{font-size:19px}
+section{display:none;padding:14px 16px;max-width:560px;margin:0 auto}
+section.on{display:block}
+h2{font-size:19px;margin:6px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input,select,button{font:inherit;width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+button{background:var(--dark);color:#fff;border:0;font-weight:600;margin-top:12px}
+button.sec{background:#e6ece3;color:var(--dark);margin-top:8px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{flex:1;text-align:center;padding:12px 0;font-size:13px;color:var(--mut)}
+nav a.on{color:var(--dark);font-weight:700;box-shadow:inset 0 3px 0 var(--dark)}
+.sem{display:flex;gap:18px;align-items:center;background:#26302a;border-radius:18px;padding:16px 20px;margin:4px 0 12px}
+.lamps{display:flex;flex-direction:column;gap:10px}
+.lamp{width:46px;height:46px;border-radius:50%;opacity:.18;transition:opacity .3s,box-shadow .3s}
+.lamp.on{opacity:1;box-shadow:0 0 22px currentColor}
+#lR{background:var(--r);color:var(--r)}#lA{background:var(--y);color:var(--y)}#lV{background:var(--g);color:var(--g)}
+.sem p{color:#fff;margin:0}.big{font-size:34px;font-weight:700;line-height:1.1}
+.bar{height:12px;background:#e3e9e0;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--g);width:0}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item small{color:var(--mut)}
+.item button{width:auto;margin:0;padding:6px 10px;background:#f3dedb;color:var(--r)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.on{opacity:1}
+pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;margin:0}
+</style>
+</head>
+<body>
+<header><b>NutriControl</b><button id="inst" hidden style="width:auto;margin:0;padding:6px 12px;background:#fff;color:var(--dark)">Instalar</button></header>
+
+<section id="hoy" class="on">
+  <div class="sem"><div class="lamps"><div class="lamp" id="lR"></div><div class="lamp" id="lA"></div><div class="lamp" id="lV"></div></div>
+    <div><p class="big" id="h_pct">0 %</p><p id="h_msg">Cargando…</p></div></div>
+  <div class="card">
+    <div class="bar"><i id="h_bar"></i></div>
+    <div class="row"><div>Meta<br><b id="h_meta">–</b></div><div>Neto<br><b id="h_neto">–</b></div><div>Te quedan<br><b id="h_rest">–</b></div></div>
+    <p style="margin:10px 0 0;color:var(--mut)" id="h_det"></p>
+  </div>
+</section>
+
+<section id="comer">
+  <h2>Registrar comida</h2>
+  <div class="card">
+    <label>Buscar alimento</label><input id="c_b" placeholder="arroz, pollo, platano…" oninput="llenarAlimentos()">
+    <label>Alimento</label><select id="c_al"></select>
+    <div class="row"><div><label>Gramos</label><input id="c_g" type="number" inputmode="decimal" min="1"></div>
+    <div><label>Comida</label><select id="c_t"></select></div></div>
+    <label>Fecha</label><input id="c_f" type="date">
+    <button onclick="addComida()">Guardar comida</button>
+  </div>
+</section>
+
+<section id="mover">
+  <h2>Registrar ejercicio</h2>
+  <div class="card">
+    <label>Actividad</label><select id="e_a"></select>
+    <label>Minutos</label><input id="e_m" type="number" inputmode="numeric" min="1">
+    <label>Fecha</label><input id="e_f" type="date">
+    <button onclick="addEjercicio()">Guardar ejercicio</button>
+  </div>
+</section>
+
+<section id="hist">
+  <h2>Historial</h2>
+  <div class="card">
+    <label>Alimento contiene</label><input id="h_t" oninput="renderHist()">
+    <div class="row"><div><label>Desde</label><input id="h_d" type="date" onchange="renderHist()"></div><div><label>Hasta</label><input id="h_h" type="date" onchange="renderHist()"></div></div>
+    <div class="row"><div><label>kcal mín.</label><input id="h_min" type="number" inputmode="numeric" oninput="renderHist()"></div><div><label>kcal máx.</label><input id="h_max" type="number" inputmode="numeric" oninput="renderHist()"></div></div>
+    <label>Comida</label><select id="h_tipo" onchange="renderHist()"></select>
+    <div class="row"><div><label>Ordenar por</label><select id="h_ord" onchange="renderHist()"><option value="fecha">Fecha</option><option value="kcal">Calorías</option><option value="nombre">Alimento</option><option value="gramos">Gramos</option></select></div>
+    <div><label>Orden</label><select id="h_dir" onchange="renderHist()"><option value="a">Ascendente</option><option value="d" selected>Descendente</option></select></div></div>
+    <label>Algoritmo</label><select id="h_alg" onchange="renderHist()"><option value="b">Burbuja</option><option value="i">Inserción</option></select>
+  </div>
+  <div class="card"><div id="h_list"></div><p id="h_tot" style="margin:8px 0 0;font-weight:600"></p></div>
+</section>
+
+<section id="mas">
+  <h2>Consultas</h2>
+  <div class="card">
+    <button class="sec" style="margin-top:0" onclick="consulta(1)">Últimos 7 días</button>
+    <button class="sec" onclick="consulta(2)">Top 5 alimentos más consumidos</button>
+    <button class="sec" onclick="consulta(3)">Promedio y días dentro de la meta</button>
+    <pre id="q_out" style="margin-top:12px"></pre>
+  </div>
+  <h2>Mi perfil</h2>
+  <div class="card">
+    <label>Nombre</label><input id="p_n">
+    <div class="row"><div><label>Sexo</label><select id="p_s"><option value="F">Mujer</option><option value="M">Hombre</option></select></div>
+    <div><label>Edad</label><input id="p_e" type="number" inputmode="numeric"></div></div>
+    <div class="row"><div><label>Altura (cm)</label><input id="p_a" type="number" inputmode="decimal"></div>
+    <div><label>Peso (kg)</label><input id="p_p" type="number" inputmode="decimal"></div></div>
+    <label>% de grasa (opcional)</label><input id="p_g" type="number" inputmode="decimal">
+    <label>Actividad diaria</label><select id="p_ac"><option value="0">Sedentario</option><option value="1">Ligera (1-3 días/sem)</option><option value="2">Moderada (3-5 días/sem)</option><option value="3">Intensa (6-7 días/sem)</option></select>
+    <label>Déficit calórico (0-30 %)</label><input id="p_d" type="number" inputmode="decimal" value="20">
+    <button onclick="guardarPerfil()">Guardar perfil</button>
+    <p id="p_res" style="color:var(--mut)"></p>
+  </div>
+</section>
+
+<nav id="nav"><a data-s="hoy" class="on">Hoy</a><a data-s="comer">Comer</a><a data-s="mover">Mover</a><a data-s="hist">Historial</a><a data-s="mas">Más</a></nav>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+<script>
+const $=i=>document.getElementById(i), v=i=>$(i).value;
+const FA=[1.2,1.375,1.55,1.725], TIPOS=['Desayuno','Almuerzo','Cena','Snack'];
+const EJ=[['Caminar',3.5],['Correr',9.8],['Ciclismo',7.5],['Natación',6],['Fútbol',7],['Pesas',5],['Baile',5],['Saltar la cuerda',11]];
+const COL={V:'VERDE',A:'AMARILLO',R:'ROJO'};
+const MSG={V:'¡Vas muy bien! Aún tienes margen.',A:'Cuidado: estás cerca de tu meta de hoy.',R:'Te pasaste de tu meta de hoy.'};
+const ALIM=`Arroz cocido|Cereales|130|2.7|28|0.3;Fideo cocido|Cereales|158|5.8|31|0.9;Pan francés|Cereales|265|9|49|3.2;Avena|Cereales|389|17|66|7;Quinua cocida|Cereales|120|4.4|21|1.9;Papa cocida|Tubérculos|87|1.9|20|0.1;Yuca cocida|Tubérculos|160|1.4|38|0.3;Pechuga de pollo|Carnes|165|31|0|3.6;Carne de res|Carnes|250|26|0|15;Atún en agua|Pescados|116|26|0|1;Huevo|Huevos|155|13|1.1|11;Leche entera|Lácteos|61|3.2|4.8|3.3;Yogur natural|Lácteos|61|3.5|4.7|3.3;Queso|Lácteos|300|22|2|23;Frijoles cocidos|Legumbres|127|8.7|23|0.5;Lentejas cocidas|Legumbres|116|9|20|0.4;Plátano|Frutas|89|1.1|23|0.3;Manzana|Frutas|52|0.3|14|0.2;Naranja|Frutas|47|0.9|12|0.1;Palta|Frutas|160|2|9|15;Tomate|Verduras|18|0.9|3.9|0.2;Lechuga|Verduras|15|1.4|2.9|0.2;Aceite|Grasas|884|0|0|100;Maní|Frutos secos|567|26|16|49;Chocolate|Dulces|546|5|61|31;Gaseosa|Bebidas|42|0|10.6|0;Papas fritas|Comida rápida|312|3.4|41|15;Hamburguesa|Comida rápida|295|17|24|14;Pizza|Comida rápida|266|11|33|10`;
+let db;
+
+/* ---------- utilidades ---------- */
+const hoy=(d=0)=>new Date(Date.now()-d*864e5).toLocaleDateString('sv-SE');
+const sa=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)};
+const q=(s,p=[])=>{const st=db.prepare(s);st.bind(p);const r=[];while(st.step())r.push(st.getAsObject());st.free();return r};
+function save(){const b=db.export();let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);try{localStorage.setItem('nc_db',btoa(s))}catch(e){toast('No se pudo guardar')}}
+const run=(s,p=[])=>{db.run(s,p);save()};
+
+/* ---------- algoritmos ---------- */
+function tmb(sx,ed,al,pe,gr){if(gr!==null)return 370+21.6*pe*(1-gr/100);const b=10*pe+6.25*al-5*ed;return sx==='M'?b+5:b-161}
+const color=p=>p<80?'V':p<=100?'A':'R';
+function burbuja(l,k,d){const a=l.slice();for(let i=0;i<a.length-1;i++){let c=false;for(let j=0;j<a.length-1-i;j++){if(d?a[j][k]<a[j+1][k]:a[j][k]>a[j+1][k]){[a[j],a[j+1]]=[a[j+1],a[j]];c=true}}if(!c)break}return a}
+function insercion(l,k,d){const a=l.slice();for(let i=1;i<a.length;i++){const x=a[i];let j=i-1;while(j>=0&&(d?a[j][k]<x[k]:a[j][k]>x[k])){a[j+1]=a[j];j--}a[j+1]=x}return a}
+
+/* ---------- base de datos (SQLite en el navegador) ---------- */
+async function iniciarDB(){
+  const SQL=await initSqlJs({locateFile:f=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/'+f});
+  const g=localStorage.getItem('nc_db');
+  if(g){const s=atob(g),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);db=new SQL.Database(b)}else db=new SQL.Database();
+  db.run(`CREATE TABLE IF NOT EXISTS perfil(id INTEGER PRIMARY KEY CHECK(id=1),nombre TEXT,sexo TEXT,edad INTEGER,altura_cm REAL,peso_kg REAL,grasa_pct REAL,actividad INTEGER,deficit_pct REAL,tmb REAL,meta_kcal REAL);
+  CREATE TABLE IF NOT EXISTS alimentos(id INTEGER PRIMARY KEY AUTOINCREMENT,nombre TEXT UNIQUE NOT NULL,categoria TEXT,kcal_100g REAL NOT NULL,proteina REAL,carbos REAL,grasa REAL);
+  CREATE TABLE IF NOT EXISTS comidas(id INTEGER PRIMARY KEY AUTOINCREMENT,fecha TEXT NOT NULL,tipo TEXT NOT NULL,alimento_id INTEGER NOT NULL REFERENCES alimentos(id),gramos REAL NOT NULL,kcal REAL NOT NULL);
+  CREATE TABLE IF NOT EXISTS ejercicios(id INTEGER PRIMARY KEY AUTOINCREMENT,fecha TEXT NOT NULL,actividad TEXT NOT NULL,minutos REAL NOT NULL,kcal_quemadas REAL NOT NULL);`);
+  if(!q('SELECT COUNT(*) n FROM alimentos')[0].n){ALIM.split(';').forEach(f=>{const x=f.split('|');db.run('INSERT INTO alimentos(nombre,categoria,kcal_100g,proteina,carbos,grasa) VALUES(?,?,?,?,?,?)',[x[0],x[1],+x[2],+x[3],+x[4],+x[5]])});save()}
+}
+const perfil=()=>q('SELECT * FROM perfil WHERE id=1')[0];
+function tot(f){return[q('SELECT COALESCE(SUM(kcal),0) s FROM comidas WHERE fecha=?',[f])[0].s,q('SELECT COALESCE(SUM(kcal_quemadas),0) s FROM ejercicios WHERE fecha=?',[f])[0].s]}
+
+/* ---------- pantallas ---------- */
+function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.s===id));scrollTo(0,0);if(id==='hist')renderHist();if(id==='hoy')renderHoy()}
+$('nav').onclick=e=>{if(e.target.dataset.s)show(e.target.dataset.s)};
+
+function renderHoy(){
+  const P=perfil();
+  if(!P){$('h_msg').textContent='Primero completa tu perfil (pestaña Más).';return}
+  const f=hoy(),[c,k]=tot(f),neto=c-k,pct=neto/P.meta_kcal*100,col=color(pct);
+  ['V','A','R'].forEach(x=>$('l'+x).classList.toggle('on',x===col));
+  $('h_pct').textContent=Math.round(pct)+' %';$('h_msg').textContent=COL[col]+': '+MSG[col];
+  $('h_bar').style.width=Math.max(0,Math.min(pct,100))+'%';$('h_bar').style.background='var(--'+col.toLowerCase()+')';
+  $('h_meta').textContent=Math.round(P.meta_kcal)+' kcal';$('h_neto').textContent=Math.round(neto)+' kcal';$('h_rest').textContent=Math.round(P.meta_kcal-neto)+' kcal';
+  const m=q(`SELECT COALESCE(SUM(a.proteina*c.gramos/100),0) p,COALESCE(SUM(a.carbos*c.gramos/100),0) h,COALESCE(SUM(a.grasa*c.gramos/100),0) g FROM comidas c JOIN alimentos a ON a.id=c.alimento_id WHERE c.fecha=?`,[f])[0];
+  $('h_det').textContent=`Comiste ${Math.round(c)} kcal, quemaste ${Math.round(k)}. Proteínas ${Math.round(m.p)} g · Carbohidratos ${Math.round(m.h)} g · Grasas ${Math.round(m.g)} g`;
+}
+
+function llenarAlimentos(){
+  const b=sa(v('c_b')),s=$('c_al');s.innerHTML='';
+  q('SELECT id,nombre,kcal_100g FROM alimentos ORDER BY nombre').filter(a=>sa(a.nombre).includes(b)).forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=`${a.nombre} (${Math.round(a.kcal_100g)} kcal/100 g)`;s.appendChild(o)});
+}
+function addComida(){
+  const a=v('c_al'),g=+v('c_g');
+  if(!a||!(g>0))return toast('Elige un alimento y los gramos');
+  const k=q('SELECT kcal_100g k FROM alimentos WHERE id=?',[+a])[0].k*g/100;
+  run('INSERT INTO comidas(fecha,tipo,alimento_id,gramos,kcal) VALUES(?,?,?,?,?)',[v('c_f')||hoy(),v('c_t'),+a,g,k]);
+  $('c_g').value='';toast('Guardado: '+Math.round(k)+' kcal');show('hoy');
+}
+function addEjercicio(){
+  const P=perfil(),m=+v('e_m');
+  if(!P)return toast('Primero completa tu perfil');
+  if(!(m>0))return toast('Escribe los minutos');
+  const [n,met]=EJ[+v('e_a')],k=met*P.peso_kg*m/60;
+  run('INSERT INTO ejercicios(fecha,actividad,minutos,kcal_quemadas) VALUES(?,?,?,?)',[v('e_f')||hoy(),n,m,k]);
+  $('e_m').value='';toast(`${n}: ${Math.round(k)} kcal quemadas`);show('hoy');
+}
+
+function renderHist(){
+  let s=`SELECT c.id,c.fecha,c.tipo,a.nombre,c.gramos,c.kcal FROM comidas c JOIN alimentos a ON a.id=c.alimento_id WHERE 1=1`,p=[];
+  if(v('h_d')){s+=' AND c.fecha>=?';p.push(v('h_d'))}
+  if(v('h_h')){s+=' AND c.fecha<=?';p.push(v('h_h'))}
+  if(v('h_tipo')){s+=' AND c.tipo=?';p.push(v('h_tipo'))}
+  if(v('h_min')!==''){s+=' AND c.kcal>=?';p.push(+v('h_min'))}
+  if(v('h_max')!==''){s+=' AND c.kcal<=?';p.push(+v('h_max'))}
+  let r=q(s,p);const t=sa(v('h_t'));if(t)r=r.filter(x=>sa(x.nombre).includes(t));
+  r=(v('h_alg')==='b'?burbuja:insercion)(r,v('h_ord'),v('h_dir')==='d');
+  $('h_list').innerHTML=r.length?r.map(x=>`<div class="item"><div><b>${x.nombre}</b> · ${Math.round(x.gramos)} g<br><small>${x.fecha} · ${x.tipo}</small></div><div style="text-align:right"><b>${Math.round(x.kcal)}</b> kcal<br><button onclick="borrar(${x.id})">Borrar</button></div></div>`).join(''):'<small>Sin resultados con esos filtros.</small>';
+  $('h_tot').textContent=r.length?`${r.length} registro(s) · ${Math.round(r.reduce((a,x)=>a+x.kcal,0))} kcal en total`:'';
+}
+function borrar(id){if(confirm('¿Borrar este registro?')){run('DELETE FROM comidas WHERE id=?',[id]);renderHist();toast('Registro borrado')}}
+
+function consulta(n){
+  const P=perfil(),o=$('q_out');
+  if(!P){o.textContent='Primero completa tu perfil.';return}
+  if(n===1){let t='Fecha        Comió Quemó  Neto  Semáforo\n';for(let i=6;i>=0;i--){const d=hoy(i),[c,k]=tot(d),e=(c===0&&k===0)?'sin datos':COL[color((c-k)/P.meta_kcal*100)];t+=`${d} ${String(Math.round(c)).padStart(6)}${String(Math.round(k)).padStart(6)}${String(Math.round(c-k)).padStart(6)}  ${e}\n`}o.textContent=t}
+  if(n===2){const r=q(`SELECT a.nombre,COUNT(*) veces,SUM(c.kcal) total FROM comidas c JOIN alimentos a ON a.id=c.alimento_id GROUP BY a.id ORDER BY veces DESC,total DESC LIMIT 5`);o.textContent=r.length?r.map((x,i)=>`${i+1}. ${x.nombre}: ${x.veces} vez/veces, ${Math.round(x.total)} kcal`).join('\n'):'Aún no hay comidas registradas.'}
+  if(n===3){const r=q('SELECT AVG(t) prom,COUNT(*) dias FROM (SELECT SUM(kcal) t FROM comidas GROUP BY fecha)')[0];
+    if(!r.dias){o.textContent='Aún no hay comidas registradas.';return}
+    const d=q('SELECT COUNT(*) n FROM (SELECT fecha FROM comidas GROUP BY fecha HAVING SUM(kcal)<=?)',[P.meta_kcal])[0].n;
+    o.textContent=`Días registrados: ${r.dias}\nPromedio por día: ${Math.round(r.prom)} kcal (meta ${Math.round(P.meta_kcal)})\nDías dentro de la meta: ${d} de ${r.dias}`}
+}
+
+function guardarPerfil(){
+  const ed=+v('p_e'),al=+v('p_a'),pe=+v('p_p'),gr=v('p_g')===''?null:+v('p_g'),ac=+v('p_ac'),de=+v('p_d');
+  if(!(ed>=12&&ed<=100&&al>=120&&al<=230&&pe>=30&&pe<=250&&de>=0&&de<=30)||(gr!==null&&(gr<3||gr>60)))return toast('Revisa los datos: hay valores fuera de rango');
+  const t=tmb(v('p_s'),ed,al,pe,gr),meta=Math.max(t*FA[ac]*(1-de/100),1200);
+  run('INSERT OR REPLACE INTO perfil VALUES(1,?,?,?,?,?,?,?,?,?,?)',[v('p_n')||'Usuario',v('p_s'),ed,al,pe,gr,ac,de,t,meta]);
+  $('p_res').textContent=`IMC ${(pe/((al/100)**2)).toFixed(1)} · Metabolismo basal ${Math.round(t)} kcal · Meta diaria ${Math.round(meta)} kcal`;
+  toast('Perfil guardado');renderHoy();
+}
+function cargarPerfil(){const P=perfil();if(!P)return;
+  Object.entries({p_n:P.nombre,p_s:P.sexo,p_e:P.edad,p_a:P.altura_cm,p_p:P.peso_kg,p_g:P.grasa_pct??'',p_ac:P.actividad,p_d:P.deficit_pct}).forEach(([k,x])=>$(k).value=x)}
+
+/* ---------- arranque ---------- */
+(async()=>{
+  TIPOS.forEach(t=>{$('c_t').add(new Option(t,t))});$('h_tipo').add(new Option('Todas',''));TIPOS.forEach(t=>$('h_tipo').add(new Option(t,t)));
+  EJ.forEach((e,i)=>$('e_a').add(new Option(e[0],i)));
+  $('c_f').value=$('e_f').value=hoy();
+  try{await iniciarDB()}catch(e){$('h_msg').textContent='No se pudo cargar la base de datos. Abre la app una vez con internet.';return}
+  llenarAlimentos();cargarPerfil();
+  if(!perfil()){show('mas')}else renderHoy();
+})();
+let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('inst').hidden=false});
+$('inst').onclick=()=>ip&&ip.prompt();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
