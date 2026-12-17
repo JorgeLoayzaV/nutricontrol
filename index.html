@@ -91,6 +91,13 @@ pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;margin:0}
 </section>
 
 <section id="mas">
+  <h2>Prototipo físico</h2>
+  <div class="card">
+    <button style="margin-top:0" onclick="conectarBT()">Conectar por Bluetooth (celular)</button>
+    <button class="sec" onclick="conectarUSB()">Conectar por USB (laptop)</button>
+    <p id="pr_est" style="color:var(--mut)">Sin conexión.</p>
+    <div class="row"><button style="background:var(--g)" onclick="enviarColor('V')">Verde</button><button style="background:var(--y);color:#222" onclick="enviarColor('A')">Amarillo</button><button style="background:var(--r)" onclick="enviarColor('R')">Rojo</button></div>
+  </div>
   <h2>Consultas</h2>
   <div class="card">
     <button class="sec" style="margin-top:0" onclick="consulta(1)">Últimos 7 días</button>
@@ -225,6 +232,33 @@ function guardarPerfil(){
 }
 function cargarPerfil(){const P=perfil();if(!P)return;
   Object.entries({p_n:P.nombre,p_s:P.sexo,p_e:P.edad,p_a:P.altura_cm,p_p:P.peso_kg,p_g:P.grasa_pct??'',p_ac:P.actividad,p_d:P.deficit_pct}).forEach(([k,x])=>$(k).value=x)}
+
+/* ---------- prototipo físico (Arduino) ---------- */
+let enlace=null;                      // función que envía bytes al Arduino
+const estado=m=>$('pr_est').textContent=m;
+async function conectarBT(){          // celular Android: Bluetooth BLE (módulo HM-10)
+  if(!navigator.bluetooth)return estado('Este navegador no permite Bluetooth. Usa Chrome en Android.');
+  try{
+    const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[0xFFE0]});
+    const srv=await d.gatt.connect(),s=await srv.getPrimaryService(0xFFE0),c=await s.getCharacteristic(0xFFE1);
+    enlace=b=>c.writeValueWithoutResponse?c.writeValueWithoutResponse(b):c.writeValue(b);
+    d.addEventListener('gattserverdisconnected',()=>{enlace=null;estado('Bluetooth desconectado.')});
+    estado('Conectado por Bluetooth a '+(d.name||'el módulo'));
+  }catch(e){estado('No se pudo conectar: '+e.message)}
+}
+async function conectarUSB(){         // laptop: Chrome o Edge con cable USB
+  if(!navigator.serial)return estado('Este navegador no permite USB. Usa Chrome o Edge en la computadora.');
+  try{
+    const p=await navigator.serial.requestPort();await p.open({baudRate:9600});
+    const w=p.writable.getWriter();enlace=b=>w.write(b);
+    estado('Conectando…');await new Promise(r=>setTimeout(r,2000));   // el Arduino se reinicia al conectar
+    estado('Conectado por USB');
+  }catch(e){estado('No se pudo conectar: '+e.message)}
+}
+async function enviarColor(c){
+  if(!enlace)return estado('Primero conecta el prototipo.');
+  try{await enlace(new TextEncoder().encode(c));estado('Enviado: '+COL[c])}catch(e){estado('Error al enviar: '+e.message)}
+}
 
 /* ---------- arranque ---------- */
 (async()=>{
