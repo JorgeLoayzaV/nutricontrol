@@ -57,6 +57,7 @@ pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;margin:0}
 <section id="comer">
   <h2>Registrar comida</h2>
   <div class="card">
+    <button type="button" style="margin-top:0" onclick="escanear()">📷 Escanear alimento con la cámara</button>
     <label>Buscar alimento</label><input id="c_b" placeholder="arroz, pollo, platano…" oninput="llenarAlimentos()">
     <label>Alimento</label><select id="c_al"></select>
     <div class="row"><div><label>Gramos</label><input id="c_g" type="number" inputmode="decimal" min="1"></div>
@@ -124,6 +125,7 @@ pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;margin:0}
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+<script src="scanner.js"></script>
 <script>
 const $=i=>document.getElementById(i), v=i=>$(i).value;
 const FA=[1.2,1.375,1.55,1.725], TIPOS=['Desayuno','Almuerzo','Cena','Snack'];
@@ -157,6 +159,8 @@ async function iniciarDB(){
   CREATE TABLE IF NOT EXISTS comidas(id INTEGER PRIMARY KEY AUTOINCREMENT,fecha TEXT NOT NULL,tipo TEXT NOT NULL,alimento_id INTEGER NOT NULL REFERENCES alimentos(id),gramos REAL NOT NULL,kcal REAL NOT NULL);
   CREATE TABLE IF NOT EXISTS ejercicios(id INTEGER PRIMARY KEY AUTOINCREMENT,fecha TEXT NOT NULL,actividad TEXT NOT NULL,minutos REAL NOT NULL,kcal_quemadas REAL NOT NULL);`);
   if(!q('SELECT COUNT(*) n FROM alimentos')[0].n){ALIM.split(';').forEach(f=>{const x=f.split('|');db.run('INSERT INTO alimentos(nombre,categoria,kcal_100g,proteina,carbos,grasa) VALUES(?,?,?,?,?,?)',[x[0],x[1],+x[2],+x[3],+x[4],+x[5]])});save()}
+  db.run("INSERT OR IGNORE INTO alimentos(nombre,categoria,kcal_100g,proteina,carbos,grasa) VALUES('Alfajor','Dulces',430,4.5,63,17)");
+  if(db.getRowsModified())save();
 }
 const perfil=()=>q('SELECT * FROM perfil WHERE id=1')[0];
 function tot(f){return[q('SELECT COALESCE(SUM(kcal),0) s FROM comidas WHERE fecha=?',[f])[0].s,q('SELECT COALESCE(SUM(kcal_quemadas),0) s FROM ejercicios WHERE fecha=?',[f])[0].s]}
@@ -232,6 +236,23 @@ function guardarPerfil(){
 }
 function cargarPerfil(){const P=perfil();if(!P)return;
   Object.entries({p_n:P.nombre,p_s:P.sexo,p_e:P.edad,p_a:P.altura_cm,p_p:P.peso_kg,p_g:P.grasa_pct??'',p_ac:P.actividad,p_d:P.deficit_pct}).forEach(([k,x])=>$(k).value=x)}
+
+/* ---------- escáner de alimentos (Teachable Machine) ---------- */
+const SCAN_NOMBRE={manzana:'Manzana',pan:'Pan francés',alfajor:'Alfajor'};   // etiqueta del modelo -> nombre en tu base
+const SCAN_COD={verde:'V',amarillo:'A',rojo:'R'};                             // color del escáner -> letra para el Arduino
+function escanear(){
+  if(!window.NutriScanner)return toast('El escáner no cargó. Revisa tu conexión.');
+  NutriScanner.open({
+    modelURL:'model/',
+    onColor:c=>{if(enlace)enviarColor(SCAN_COD[c])},
+    onDetect:it=>{
+      const f=q('SELECT id FROM alimentos WHERE nombre=?',[SCAN_NOMBRE[it.label]])[0];
+      if(!f)return toast('Ese alimento no está en tu lista');
+      $('c_b').value='';llenarAlimentos();$('c_al').value=f.id;$('c_g').value=it.porcion;
+      show('comer');toast(it.nombre+' detectado. Revisa los gramos y guarda.');
+    }
+  });
+}
 
 /* ---------- prototipo físico (Arduino) ---------- */
 let enlace=null;                      // función que envía bytes al Arduino

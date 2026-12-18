@@ -1,6 +1,6 @@
 // Guarda la app para que funcione sin internet.
 // Con internet siempre busca la versión más nueva; sin internet usa la guardada.
-const C = 'nutricontrol-v2';
+const C = 'nutricontrol-v3';
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();

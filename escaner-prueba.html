@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prueba del escáner · NutriControl</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { --fondo:#f4f7f5; --texto:#16261c; --verde:#1f3d2b; --caja:#ffffff; --borde:#cfdad3; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo:#101a14; --texto:#e8f0ea; --verde:#3f7a58; --caja:#18271e; --borde:#2d4437; }
+  }
+  body { margin:0; padding:20px; font-family:system-ui,-apple-system,sans-serif; background:var(--fondo); color:var(--texto); }
+  h1 { font-size:22px; margin:0 0 6px; }
+  p { margin:0 0 16px; line-height:1.4; }
+  button { padding:14px 20px; font-size:16px; font-weight:600; border:0; border-radius:12px; background:var(--verde); color:#fff; cursor:pointer; }
+  pre { margin-top:18px; padding:14px; min-height:120px; background:var(--caja); border:1px solid var(--borde); border-radius:12px; white-space:pre-wrap; overflow-x:auto; font-size:14px; }
+</style>
+</head>
+<body>
+  <h1>Prueba del escáner</h1>
+  <p>Toca el botón, apunta la cámara a una manzana, un pan o un alfajor y mira qué color se envía.</p>
+  <button id="abrir" type="button">Abrir escáner</button>
+  <pre id="log">Aquí aparecerán los resultados.</pre>
+
+  <script src="scanner.js"></script>
+  <script>
+    var log = document.getElementById("log");
+    function escribir(t) { log.textContent += "\n" + t; }
+    document.getElementById("abrir").addEventListener("click", function () {
+      log.textContent = "Escáner abierto…";
+      NutriScanner.open({
+        modelURL: "model/",
+        onColor: function (c) { escribir("onColor → " + c); },
+        onDetect: function (item) { escribir("onDetect → " + JSON.stringify(item, null, 2)); }
+      });
+    });
+  </script>
+</body>
+</html>
