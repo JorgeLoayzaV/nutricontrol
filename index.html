@@ -243,7 +243,7 @@ const SCAN_COD={verde:'V',amarillo:'A',rojo:'R'};                             //
 function escanear(){
   if(!window.NutriScanner)return toast('El escáner no cargó. Revisa tu conexión.');
   NutriScanner.open({
-    modelURL:'model/',
+    modelURL:'./',
     onColor:c=>{if(enlace)enviarColor(SCAN_COD[c])},
     onDetect:it=>{
       const f=q('SELECT id FROM alimentos WHERE nombre=?',[SCAN_NOMBRE[it.label]])[0];

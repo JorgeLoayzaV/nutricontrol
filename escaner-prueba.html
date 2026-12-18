@@ -29,7 +29,7 @@
     document.getElementById("abrir").addEventListener("click", function () {
       log.textContent = "Escáner abierto…";
       NutriScanner.open({
-        modelURL: "model/",
+        modelURL: "./",
         onColor: function (c) { escribir("onColor → " + c); },
         onDetect: function (item) { escribir("onDetect → " + JSON.stringify(item, null, 2)); }
       });
